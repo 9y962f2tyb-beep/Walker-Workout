@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Walker's 20 Workout Calendar</title>
+<style>
+  :root {
+    --ink: #0f1b2d;
+    --paper: #f3efe6;
+    --court: #1f6f54;
+    --court-deep: #134434;
+    --chalk: #ffffff;
+    --flare: #ff6b35;
+    --flare-deep: #d8430d;
+    --line: #c9c0ad;
+    --gold: #f2b134;
+    --sun: #2f74c0;
+    --sun-deep: #1d5390;
+    --shadow: rgba(15,27,45,0.12);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Trebuchet MS', 'Segoe UI', sans-serif;
+    background: radial-gradient(circle at 20% 10%, #fbf8f1 0%, var(--paper) 55%);
+    color: var(--ink);
+    min-height: 100vh;
+    padding: 24px 14px 64px;
+    line-height: 1.4;
+  }
+
+  .wrap { max-width: 880px; margin: 0 auto; }
+
+  header { text-align: center; margin-bottom: 22px; }
+  .eyebrow {
+    font-size: 0.72rem; letter-spacing: 0.28em; text-transform: uppercase;
+    color: var(--court); font-weight: 700; margin-bottom: 6px;
+  }
+  h1 {
+    font-size: clamp(1.8rem, 6vw, 2.8rem); line-height: 0.98;
+    letter-spacing: -0.02em; text-transform: uppercase; font-weight: 900;
+  }
+  h1 .num { color: var(--flare); -webkit-text-stroke: 2px var(--flare-deep); }
+  .deadline { margin-top: 10px; font-size: 0.95rem; color: var(--court-deep); font-weight: 600; }
+
+  /* Scoreboard */
+  .scoreboard {
+    background: var(--ink); color: var(--chalk); border-radius: 18px;
+    padding: 20px 22px 24px; margin: 22px 0 26px;
+    box-shadow: 0 14px 30px var(--shadow);
+  }
+  .score-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 14px; }
+  .score-label { font-size: 0.68rem; letter-spacing: 0.22em; text-transform: uppercase; color: var(--gold); font-weight: 700; }
+  .score-count { font-size: 2.4rem; font-weight: 900; line-height: 1; }
+  .score-count .of { color: #8fa0b5; font-size: 1.2rem; }
+  .track { height: 16px; background: #233448; border-radius: 99px; overflow: hidden; }
+  .runner { height: 100%; width: 0%; background: linear-gradient(90deg, var(--court), var(--gold)); border-radius: 99px; transition: width .5s cubic-bezier(.2,.8,.2,1); }
+  .score-meta { display: flex; justify-content: space-between; margin-top: 12px; font-size: 0.8rem; color: #aab6c6; }
+  .score-meta b { color: var(--chalk); }
+
+  /* Legend */
+  .legend {
+    display: flex; gap: 18px; flex-wrap: wrap; justify-content: center;
+    margin-bottom: 18px; font-size: 0.8rem; color: var(--court-deep);
+  }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .dot { width: 11px; height: 11px; border-radius: 3px; }
+  .dot.work { background: var(--court); }
+  .dot.s { background: var(--sun); }
+
+  /* Month nav */
+  .monthbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .monthbar h2 { font-size: 1.3rem; font-weight: 900; letter-spacing: -0.01em; }
+  .nav { display: flex; gap: 8px; }
+  .nav button {
+    background: var(--chalk); border: 1px solid var(--line); border-radius: 10px;
+    width: 40px; height: 40px; font-size: 1.1rem; cursor: pointer; font-weight: 800; color: var(--ink);
+  }
+  .nav button:disabled { opacity: 0.3; cursor: default; }
+  .nav button:hover:not(:disabled) { border-color: var(--flare); color: var(--flare-deep); }
+
+  /* Calendar grid */
+  .dow {
+    display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px;
+    margin-bottom: 6px; text-align: center; font-size: 0.68rem;
+    letter-spacing: 0.08em; text-transform: uppercase; color: #6c7587; font-weight: 700;
+  }
+  .grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+
+  .cell {
+    background: var(--chalk); border: 1px solid var(--line); border-radius: 12px;
+    min-height: 84px; padding: 6px; position: relative; display: flex; flex-direction: column;
+    cursor: pointer; transition: border-color .2s, transform .1s, background .2s;
+  }
+  .cell.empty { background: transparent; border: none; cursor: default; }
+  .cell.out { opacity: 0.4; cursor: default; }
+  .cell.out:hover { transform: none; border-color: var(--line); }
+  .cell:not(.empty):not(.out):hover { border-color: var(--flare); transform: translateY(-1px); }
+
+  .daynum { font-size: 0.78rem; font-weight: 800; color: #6c7587; }
+  .cell.sun .daynum { color: var(--sun); }
+
+  .badge {
+    margin-top: auto; font-size: 0.58rem; letter-spacing: 0.04em; text-transform: uppercase;
+    font-weight: 800; padding: 3px 5px; border-radius: 6px; text-align: center; line-height: 1.2;
+    border: 1px dashed var(--line); color: #8b93a3; background: transparent;
+  }
+  .badge.s { border: 1px solid var(--sun); color: var(--sun); font-weight: 800; }
+  .badge.work { border: 1px dashed var(--court); color: var(--court); }
+
+  .cell.done { background: #eef8f1; border-color: var(--court); }
+  .cell.done.sun { background: #eaf2fb; border-color: var(--sun); }
+  .cell.done .badge { border-style: solid; }
+  .cell.done::after {
+    content: "✓"; position: absolute; top: 5px; right: 7px;
+    width: 20px; height: 20px; background: var(--court); color: var(--chalk);
+    border-radius: 50%; display: grid; place-items: center; font-size: 0.75rem; font-weight: 900;
+  }
+  .cell.done.sun::after { background: var(--sun); }
+
+  .credit-tag {
+    position: absolute; top: 5px; right: 7px; font-size: 0.58rem; font-weight: 800;
+    color: var(--sun); background: #eaf2fb; border-radius: 6px; padding: 1px 4px;
+  }
+  .cell.done .credit-tag { display: none; }
+
+  /* Detail panel */
+  .panel {
+    margin-top: 22px; background: var(--chalk); border: 1px solid var(--line);
+    border-radius: 16px; padding: 0; overflow: hidden; box-shadow: 0 6px 16px var(--shadow);
+    display: none;
+  }
+  .panel.show { display: block; }
+  .panel-head {
+    padding: 16px 18px; color: var(--chalk); display: flex; align-items: center; justify-content: space-between;
+  }
+  .panel-head.work { background: var(--court); }
+  .panel-head.s { background: var(--sun); }
+  .panel-title { font-weight: 900; font-size: 1.15rem; }
+  .panel-date { font-size: 0.8rem; opacity: 0.9; font-weight: 600; }
+  .panel-credit {
+    font-size: 0.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em;
+    background: rgba(255,255,255,0.22); padding: 5px 10px; border-radius: 99px;
+  }
+
+  .ex-group-label {
+    font-size: 0.64rem; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 800;
+    color: #8b93a3; padding: 12px 18px 2px;
+  }
+  .ex {
+    display: flex; align-items: center; gap: 12px; padding: 9px 18px;
+    border-bottom: 1px dashed var(--line);
+  }
+  .ex-check {
+    flex: 0 0 auto; width: 26px; height: 26px; border-radius: 7px; border: 2px solid var(--line);
+    display: grid; place-items: center; cursor: pointer; font-size: 0.85rem; color: transparent; transition: all .15s;
+  }
+  .ex-check.on { background: var(--court); border-color: var(--court-deep); color: var(--chalk); }
+  .ex-name { flex: 1; font-weight: 600; font-size: 0.95rem; }
+  .ex-name.struck { text-decoration: line-through; color: #9aa2b0; }
+  .ex-dose { font-weight: 800; color: var(--court-deep); font-size: 0.9rem; white-space: nowrap; }
+
+  .panel-foot { padding: 14px 18px 18px; }
+  .mark-day {
+    width: 100%; padding: 12px; border: none; border-radius: 12px; cursor: pointer;
+    font-family: inherit; font-weight: 800; font-size: 0.95rem; color: var(--chalk); background: var(--court);
+  }
+  .mark-day.sun-btn { background: var(--sun); }
+  .mark-day.undo { background: #6c7587; }
+  .mark-day:hover { filter: brightness(1.08); }
+
+  .controls { text-align: center; margin-top: 26px; }
+  .reset {
+    background: transparent; border: 1px solid var(--line); color: #6c7587;
+    padding: 8px 18px; border-radius: 99px; font-size: 0.8rem; font-weight: 700; cursor: pointer; font-family: inherit;
+  }
+  .reset:hover { border-color: var(--flare); color: var(--flare-deep); }
+
+  .note { margin-top: 18px; font-size: 0.78rem; color: #6c7587; text-align: center; line-height: 1.6; }
+
+  .celebrate {
+    display: none; text-align: center; background: var(--court); color: var(--chalk);
+    padding: 16px; border-radius: 14px; margin-bottom: 22px; font-weight: 800; font-size: 1.1rem;
+  }
+  .celebrate.show { display: block; }
+
+  *:focus-visible { outline: 3px solid var(--flare); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { .runner, .cell { transition: none; } }
+
+  @media (max-width: 560px) {
+    .cell { min-height: 64px; border-radius: 9px; }
+    .daynum { font-size: 0.7rem; }
+    .badge { font-size: 0.5rem; padding: 2px 3px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Summer Strength + Cardio</div>
+    <h1>The Walker's <span class="num">20</span> Workout Calendar</h1>
+    <div class="deadline">Start: Monday, July 13 &nbsp;•&nbsp; Finish line: August 28, 2026</div>
+  </header>
+
+  <div class="celebrate" id="celebrate">🏆 20 credits reached — challenge complete, champion status earned!</div>
+
+  <div class="scoreboard">
+    <div class="score-top">
+      <div>
+        <div class="score-label">Workout Credits</div>
+        <div class="score-count"><span id="count">0</span><span class="of"> / 20</span></div>
+      </div>
+      <div style="text-align:right">
+        <div class="score-label">Days Left</div>
+        <div class="score-count" id="daysleft">—</div>
+      </div>
+    </div>
+    <div class="track"><div class="runner" id="runner"></div></div>
+    <div class="score-meta">
+      <span>You pick the days 💪</span>
+      <span><b id="remaining">20</b> credits to go</span>
+    </div>
+  </div>
+
+  <div class="legend">
+    <span><span class="dot work"></span>Any day = Workout (1 credit)</span>
+    <span><span class="dot s"></span>Sunday Park Run (1.5 credits)</span>
+  </div>
+
+  <div class="monthbar">
+    <h2 id="monthlabel">July 2026</h2>
+    <div class="nav">
+      <button id="prev" aria-label="Previous month">‹</button>
+      <button id="next" aria-label="Next month">›</button>
+    </div>
+  </div>
+
+  <div class="dow">
+    <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+  </div>
+  <div class="grid" id="grid"></div>
+
+  <div class="panel" id="panel">
+    <div class="panel-head" id="panelHead">
+      <div>
+        <div class="panel-title" id="panelTitle"></div>
+        <div class="panel-date" id="panelDate"></div>
+      </div>
+      <div class="panel-credit" id="panelCredit"></div>
+    </div>
+    <div id="exContainer"></div>
+    <div class="panel-foot">
+      <button class="mark-day" id="markDay"></button>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="reset" id="reset">Reset all progress</button>
+  </div>
+
+  <div class="note">
+    Pick whatever days work for you — tap a day to open it and check off the exercises.<br>
+    Every Sunday is Park Run day and counts as 1.5 credits. Other days are a balanced mix worth 1 credit.<br>
+    Your progress saves automatically on this device. Form first, numbers second.
+  </div>
+</div>
+
+<script>
+// ---- Exercise pools ----
+// A regular workout day = 1 strength + 1 cardio + 1 mixed exercise.
+const STRENGTH = [
+  ["Lunges", "3 × 8 each leg"],
+  ["Push-ups", "3 × 6–10"],
+  ["Air squats", "3 × 12"],
+  ["Reverse lunges", "3 × 8 each leg"],
+  ["Plank hold", "3 × 20–30 sec"],
+  ["Superman hold", "3 × 15 sec"],
+  ["Walking lunges", "2 × 10 each leg"],
+  ["Wall sit", "2 × max hold"]
+];
+const CARDIO = [
+  ["Jump rope", "4 × 30 sec"],
+  ["Burpees", "3 × 6"],
+  ["High knees", "3 × 20 sec"],
+  ["Mountain climbers", "3 × 20 sec"],
+  ["Short sprints (~25 yds)", "4 reps"],
+  ["Jumping jacks", "3 × 25"]
+];
+const MIXED = [
+  ["Bear crawls", "3 × 10 steps"],
+  ["Crab walks", "2 × 10 steps"],
+  ["Side plank", "2 × 15 sec each"],
+  ["Skater hops", "3 × 10 each side"],
+  ["Frog jumps", "3 × 8"],
+  ["Inchworm walkouts", "3 × 5"]
+];
+
+const PARK_RUN = {
+  title: "Park Run Day",
+  credit: 1.5,
+  groups: [
+    ["Park Run", [
+      ["Lap around the park", "1 full lap"],
+      ["Second lap (jog or walk)", "1 lap, easy"],
+      ["Stretch / cool down", "5 min"]
+    ]]
+  ]
+};
+
+function regularDay(seed) {
+  const s = STRENGTH[seed % STRENGTH.length];
+  const c = CARDIO[seed % CARDIO.length];
+  const m = MIXED[seed % MIXED.length];
+  return {
+    title: "Mixed Workout",
+    credit: 1,
+    groups: [
+      ["Strength", [s]],
+      ["Cardio", [c]],
+      ["Mixed", [m]]
+    ]
+  };
+}
+
+// ---- Window + state ----
+const WINDOW_START = new Date(2026, 6, 13); // Mon Jul 13 2026
+const WINDOW_END = new Date(2026, 7, 28);   // Aug 28 2026
+const DEADLINE = new Date(2026, 7, 28, 23, 59, 59);
+const GOAL = 20;
+
+function keyOf(d) { return d.getFullYear() + "-" + (d.getMonth()+1) + "-" + d.getDate(); }
+function inWindow(d) {
+  const x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  return x >= WINDOW_START && x <= WINDOW_END;
+}
+function dayIndex(d) {
+  return Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - WINDOW_START) / 86400000);
+}
+
+function workoutFor(d) {
+  if (d.getDay() === 0) return PARK_RUN;       // Sunday
+  return regularDay(dayIndex(d));
+}
+
+// dayState[key] = { ex: {id: bool}, done: bool }
+const STORAGE_KEY = "walkers20workout_v1";
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch (e) {
+    return {};
+  }
+}
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(dayState));
+  } catch (e) {
+    /* storage unavailable (e.g. Private Browsing) — progress just won't persist */
+  }
+}
+
+let dayState = loadState();
+function ensureDay(k) {
+  if (!dayState[k]) dayState[k] = { ex: {}, done: false };
+  return dayState[k];
+}
+
+function totalCredits() {
+  let sum = 0;
+  for (const k in dayState) {
+    if (dayState[k].done) {
+      const parts = k.split("-").map(Number);
+      const d = new Date(parts[0], parts[1]-1, parts[2]);
+      sum += workoutFor(d).credit;
+    }
+  }
+  return Math.round(sum * 10) / 10;
+}
+
+// ---- Calendar ----
+let viewYear = 2026, viewMonth = 6; // July
+const MONTH_NAMES = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+
+function renderCalendar() {
+  document.getElementById("monthlabel").textContent = MONTH_NAMES[viewMonth] + " " + viewYear;
+  const grid = document.getElementById("grid");
+  grid.innerHTML = "";
+
+  const first = new Date(viewYear, viewMonth, 1);
+  const startDay = first.getDay();
+  const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+
+  for (let i = 0; i < startDay; i++) {
+    const e = document.createElement("div");
+    e.className = "cell empty";
+    grid.appendChild(e);
+  }
+
+  for (let day = 1; day <= daysInMonth; day++) {
+    const d = new Date(viewYear, viewMonth, day);
+    const k = keyOf(d);
+    const cell = document.createElement("div");
+
+    if (!inWindow(d)) {
+      cell.className = "cell out";
+      cell.innerHTML = `<div class="daynum">${day}</div>`;
+      grid.appendChild(cell);
+      continue;
+    }
+
+    const isSun = d.getDay() === 0;
+    const st = ensureDay(k);
+    cell.className = "cell" + (isSun ? " sun" : "") + (st.done ? " done" : "");
+
+    const badgeClass = isSun ? "s" : "work";
+    const badgeText = isSun ? "Park Run" : "Workout";
+    let creditTag = "";
+    if (isSun && !st.done) creditTag = `<div class="credit-tag">×1.5</div>`;
+
+    cell.innerHTML = `<div class="daynum">${day}</div>${creditTag}<div class="badge ${badgeClass}">${badgeText}</div>`;
+    cell.addEventListener("click", () => openDay(d));
+    grid.appendChild(cell);
+  }
+
+  document.getElementById("prev").disabled = (viewYear === 2026 && viewMonth <= 6);
+  document.getElementById("next").disabled = (viewYear === 2026 && viewMonth >= 7);
+
+  updateScore();
+}
+
+let selected = null;
+function openDay(d) {
+  selected = d;
+  const k = keyOf(d);
+  const wk = workoutFor(d);
+  const st = ensureDay(k);
+  const isSun = d.getDay() === 0;
+
+  const panel = document.getElementById("panel");
+  panel.classList.add("show");
+
+  const head = document.getElementById("panelHead");
+  head.className = "panel-head " + (isSun ? "s" : "work");
+  document.getElementById("panelTitle").textContent = wk.title;
+  document.getElementById("panelDate").textContent =
+    d.toLocaleDateString("en-US", { weekday:"long", month:"long", day:"numeric" });
+  document.getElementById("panelCredit").textContent = wk.credit + (wk.credit === 1 ? " credit" : " credits");
+
+  const cont = document.getElementById("exContainer");
+  cont.innerHTML = "";
+
+  const accent = isSun ? "var(--sun)" : "var(--court)";
+  const accentDeep = isSun ? "var(--sun-deep)" : "var(--court-deep)";
+
+  wk.groups.forEach((grp, gi) => {
+    const label = document.createElement("div");
+    label.className = "ex-group-label";
+    label.textContent = grp[0];
+    cont.appendChild(label);
+
+    grp[1].forEach((e, ei) => {
+      const id = gi + "-" + ei;
+      const row = document.createElement("div");
+      row.className = "ex";
+      const on = !!st.ex[id];
+      row.innerHTML = `
+        <div class="ex-check ${on ? "on" : ""}" role="checkbox" aria-checked="${on}" tabindex="0" style="${on ? `background:${accent};border-color:${accentDeep};color:#fff` : ""}">✓</div>
+        <div class="ex-name ${on ? "struck" : ""}">${e[0]}</div>
+        <div class="ex-dose">${e[1]}</div>`;
+      const chk = row.querySelector(".ex-check");
+      const toggle = () => {
+        st.ex[id] = !st.ex[id];
+        const allIds = wk.groups.flatMap((g, ggi) => g[1].map((_, eei) => ggi + "-" + eei));
+        if (allIds.every(x => st.ex[x])) st.done = true;
+        saveState();
+        openDay(d);
+        renderCalendar();
+      };
+      chk.addEventListener("click", toggle);
+      chk.addEventListener("keydown", (ev)=>{ if(ev.key===" "||ev.key==="Enter"){ev.preventDefault();toggle();} });
+      cont.appendChild(row);
+    });
+  });
+
+  const btn = document.getElementById("markDay");
+  if (st.done) {
+    btn.textContent = "✓ Day complete — tap to undo";
+    btn.className = "mark-day undo";
+  } else {
+    btn.textContent = "Mark this day complete";
+    btn.className = "mark-day" + (isSun ? " sun-btn" : "");
+  }
+  btn.onclick = () => {
+    st.done = !st.done;
+    if (st.done) {
+      wk.groups.forEach((g, gi) => g[1].forEach((_, ei) => st.ex[gi + "-" + ei] = true));
+    }
+    saveState();
+    openDay(d);
+    renderCalendar();
+  };
+
+  panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+function updateScore() {
+  const n = totalCredits();
+  document.getElementById("count").textContent = (n % 1 === 0) ? n : n.toFixed(1);
+  const rem = Math.max(0, GOAL - n);
+  document.getElementById("remaining").textContent = (rem % 1 === 0) ? rem : rem.toFixed(1);
+  document.getElementById("runner").style.width = Math.min(100, n/GOAL*100) + "%";
+  const days = Math.max(0, Math.ceil((DEADLINE - new Date()) / 86400000));
+  document.getElementById("daysleft").textContent = days;
+  document.getElementById("celebrate").classList.toggle("show", n >= GOAL);
+}
+
+document.getElementById("prev").addEventListener("click", () => {
+  if (viewMonth === 0) { viewMonth = 11; viewYear--; } else viewMonth--;
+  renderCalendar();
+});
+document.getElementById("next").addEventListener("click", () => {
+  if (viewMonth === 11) { viewMonth = 0; viewYear++; } else viewMonth++;
+  renderCalendar();
+});
+document.getElementById("reset").addEventListener("click", () => {
+  if (!confirm("Reset all workout progress? This can't be undone.")) return;
+  dayState = {};
+  saveState();
+  document.getElementById("panel").classList.remove("show");
+  renderCalendar();
+});
+
+renderCalendar();
+</script>
+</body>
+</html>
